@@ -1,5 +1,8 @@
 # Software_Construction_Task
 
+**Student Name:** Mohamed Ahmed Twakl AlBazz  
+**Student ID:** `812087656`
+
 "UserManager.java" code is faulty (contains some java pitfalls that we discussed previously and smelly code)
 
 ## What you need to do
@@ -16,3 +19,11 @@
 4. Fix the code
 5. Commit and push your changes
 6. Open a Pull Request (PR) against the original repository.
+
+## PMD Scan Screenshots
+
+### Before
+![PMD Scan Before](screenshots/pmd-before.jpg)
+
+### After
+![PMD Scan After](screenshots/pmd-after.png)
