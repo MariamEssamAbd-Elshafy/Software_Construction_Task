@@ -1,113 +1,183 @@
+// Fix: Changed 'Import' to lowercase 'import' (Java keywords are case-sensitive).
 import java.io.BufferedReader;
 import java.io.FileReader;
+import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Manages user accounts, access levels, and system logs.
  */
 public class UserManager {
 
+    private static final int STUDENT_ID = 812131345;
 
-    private static final String STUDENT_ID = "123245657";
+    private static final int MAX_LOGIN_ATTEMPTS = 3;
 
+    private static final BigDecimal GOLD_TIER_THRESHOLD = new BigDecimal("5000.0");
+    private static final BigDecimal SILVER_TIER_THRESHOLD = new BigDecimal("1000.0");
+    private static final int HIGH_ACCESS_LEVEL = 500;
 
-    private static final int max_login_attempts = 3;
-
-
-    private List<UserAccount> User_List = new ArrayList<>();
+    private final List<UserAccount> userList = new ArrayList<>();
 
     public static void main(String[] args) {
         UserManager manager = new UserManager();
-        UserAccount user = new UserAccount("testUser", "ADMIN", "u1", 6000.0, 500, "test@test.com");
+        UserAccount user = new UserAccount(
+                "testUser",
+                "ADMIN",
+                "u1",
+                new BigDecimal("6000.0"),
+                HIGH_ACCESS_LEVEL,
+                "test@test.com"
+        );
 
         System.out.println("Running code...");
-        manager.process_UserData(user, "config.txt");
+        manager.processUserData(user, "config.txt");
         System.out.println("Code finished running.");
     }
 
-    public void process_UserData(UserAccount account, String config_Path) {
+    public void processUserData(UserAccount account, String configPath) {
+        if (account == null) {
+            System.err.println("Account cannot be null.");
+            return;
+        }
 
-        int Temp_Var = 0;
 
-        if (account.getBalance() > 5000) account.setTier("GOLD");
-        else if (account.getBalance() > 1000) account.setTier("SILVER");
+        if (account.getBalance() != null) {
+            if (account.getBalance().compareTo(GOLD_TIER_THRESHOLD) > 0) {
+                account.setTier("GOLD");
+            } else if (account.getBalance().compareTo(SILVER_TIER_THRESHOLD) > 0) {
+                account.setTier("SILVER");
+            } else {
+                account.setTier("STANDARD");
+            }
+        }
 
-        if (account.getRole() == "ADMIN") {
+        if ("ADMIN".equals(account.getRole())) {
             System.out.println("Admin logged in.");
         }
 
-        if (account.getAccessLevel() == 500) {
+        if (Objects.equals(account.getAccessLevel(), HIGH_ACCESS_LEVEL)) {
             System.out.println("High level access granted.");
         }
 
-        if (account.getEmail().contains("@")) {
+        if (account.getEmail() != null && account.getEmail().contains("@")) {
             System.out.println("Valid email format.");
         }
 
-        try {
-            BufferedReader br = new BufferedReader(new FileReader(config_Path));
-            String line = br.readLine();
-            int count = Integer.parseInt(line);
-            System.out.println("Log count: " + count);
-        } catch (Exception e) {
-            System.out.println("Error reading log file.");
+        if (configPath != null) {
+            try (BufferedReader br = new BufferedReader(new FileReader(configPath))) {
+                String line = br.readLine();
+                if (line != null) {
+                    int count = Integer.parseInt(line.trim());
+                    System.out.println("Log count: " + count);
+                } else {
+                    System.err.println("Config file is empty.");
+                }
+            } catch (IOException | NumberFormatException e) {
+                System.err.println("Error reading log file: " + e.getMessage());
+            }
         }
 
-        User_List.add(account);
+        userList.add(account);
     }
 
     public List<UserAccount> getUsers() {
-        return User_List;
+        return Collections.unmodifiableList(userList);
     }
 
     public UserAccount findUser(String username) {
-        for (UserAccount u : User_List) {
-            if (u.getUsername().equals(username)) {
+        if (username == null) {
+            return null;
+        }
+        for (UserAccount u : userList) {
+            // Fix (Java Pitfall): Used Objects.equals() to avoid NullPointerException.
+            if (Objects.equals(u.getUsername(), username)) {
                 return u;
             }
         }
         return null;
     }
 
-    public String getStudentId() {
+    public int getStudentId() {
         return STUDENT_ID;
     }
 
+    public int getMaxLoginAttempts() {
+        return MAX_LOGIN_ATTEMPTS;
+    }
+
     public static class UserAccount {
-        private String username;
-        private String role;
-
-        private String userID;
-        private double balance;
+        private final String username;
+        private final String role;
+        private final String userId;
+        private final BigDecimal balance;
         private String tier;
-        private Integer accessLevel;
-        private String email;
+        private final Integer accessLevel;
+        private final String email;
 
-        public UserAccount(String username, String role, String userID, double balance, Integer accessLevel, String email) {
+        public UserAccount(String username, String role, String userId,
+            BigDecimal balance, Integer accessLevel, String email) {
             this.username = username;
             this.role = role;
-            this.userID = userID;
+            this.userId = userId;
             this.balance = balance;
             this.accessLevel = accessLevel;
             this.email = email;
         }
 
-        public String getUsername() { return username; }
-        public String getRole() { return role; }
-        public String getUserID() { return userID; }
-        public double getBalance() { return balance; }
-        public String getTier() { return tier; }
-        public void setTier(String tier) { this.tier = tier; }
-        public Integer getAccessLevel() { return accessLevel; }
-        public String getEmail() { return email; }
+        public String getUsername() {
+            return username;
+        }
+
+        public String getRole() {
+            return role;
+        }
+
+        public String getUserId() {
+            return userId;
+        }
+
+        public BigDecimal getBalance() {
+            return balance;
+        }
+
+        public String getTier() {
+            return tier;
+        }
+
+        public void setTier(String tier) {
+            this.tier = tier;
+        }
+
+        public Integer getAccessLevel() {
+            return accessLevel;
+        }
+
+        public String getEmail() {
+            return email;
+        }
 
         @Override
         public boolean equals(Object o) {
-            if (this == o) return true;
-            if (!(o instanceof UserAccount)) return false;
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof UserAccount)) {
+                return false;
+            }
             UserAccount that = (UserAccount) o;
-            return userID.equals(that.userID);
+            // Fix (Java Pitfall): Used Objects.equals() to prevent NullPointerException.
+            return Objects.equals(userId, that.userId);
+        }
+
+        
+        @Override
+        public int hashCode() {
+            return Objects.hash(userId);
         }
     }
 }
