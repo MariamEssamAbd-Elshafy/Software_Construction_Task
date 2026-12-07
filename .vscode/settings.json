@@ -1,0 +1,4 @@
+{
+    "java.checkstyle.version": "14.5.0",
+    "java.checkstyle.configuration": "/sun_checks.xml"
+}
