@@ -16,3 +16,9 @@
 4. Fix the code
 5. Commit and push your changes
 6. Open a Pull Request (PR) against the original repository.
+
+## Checkstyle scan
+
+Checkstyle 14.3.0 found no naming violations after the fixes. Google Checks reports one warning for the project's default package.
+
+![Checkstyle naming diagnostics before and after the fixes](checkstyle-scan.png)
