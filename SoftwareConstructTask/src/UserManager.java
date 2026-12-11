@@ -1,70 +1,75 @@
 import java.io.BufferedReader;
-import java.io.FileReader;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
-/**
- * Manages user accounts, access levels, and system logs.
- */
+/** Manages user accounts, access levels, and system logs. */
 public class UserManager {
 
-
-    private static final String STUDENT_ID = "123245657";
-
-
-    private static final int max_login_attempts = 3;
-
-
-    private List<UserAccount> User_List = new ArrayList<>();
+    private static final String STUDENT_ID = "812575098";
+    private final List<UserAccount> users = new ArrayList<>();
 
     public static void main(String[] args) {
         UserManager manager = new UserManager();
         UserAccount user = new UserAccount("testUser", "ADMIN", "u1", 6000.0, 500, "test@test.com");
 
         System.out.println("Running code...");
-        manager.process_UserData(user, "config.txt");
+        manager.processUserData(user, "config.txt");
         System.out.println("Code finished running.");
     }
 
-    public void process_UserData(UserAccount account, String config_Path) {
+    public void processUserData(UserAccount account, String configPath) {
+        // The original method dereferenced the account without defining null input behavior.
+        Objects.requireNonNull(account, "account");
 
-        int Temp_Var = 0;
+        if (account.getBalance() > 5000) {
+            account.setTier("GOLD");
+        } else if (account.getBalance() > 1000) {
+            account.setTier("SILVER");
+        }
 
-        if (account.getBalance() > 5000) account.setTier("GOLD");
-        else if (account.getBalance() > 1000) account.setTier("SILVER");
-
-        if (account.getRole() == "ADMIN") {
+        // The original code used == for strings, which compares object identity.
+        if ("ADMIN".equals(account.getRole())) {
             System.out.println("Admin logged in.");
         }
 
-        if (account.getAccessLevel() == 500) {
+        // The receiver Integer is non-null, so equals safely returns false for a null access level without unboxing.
+        if (Integer.valueOf(500).equals(account.getAccessLevel())) {
             System.out.println("High level access granted.");
         }
 
-        if (account.getEmail().contains("@")) {
+        // The original code dereferenced email directly and failed when it was null.
+        if (account.getEmail() != null && account.getEmail().contains("@")) {
             System.out.println("Valid email format.");
         }
 
-        try {
-            BufferedReader br = new BufferedReader(new FileReader(config_Path));
-            String line = br.readLine();
+        // try-with-resources closes the file, and the specific catch preserves useful diagnostics.
+        try (BufferedReader reader = Files.newBufferedReader(Paths.get(configPath))) {
+            String line = reader.readLine();
             int count = Integer.parseInt(line);
             System.out.println("Log count: " + count);
-        } catch (Exception e) {
-            System.out.println("Error reading log file.");
+        } catch (IOException | NumberFormatException exception) {
+            System.err.println("Could not read a valid log count from " + configPath + ": "
+                    + exception.getMessage());
         }
 
-        User_List.add(account);
+        users.add(account);
     }
 
     public List<UserAccount> getUsers() {
-        return User_List;
+        // Returning the internal list allowed callers to mutate manager state unexpectedly.
+        return Collections.unmodifiableList(new ArrayList<>(users));
     }
 
     public UserAccount findUser(String username) {
-        for (UserAccount u : User_List) {
-            if (u.getUsername().equals(username)) {
-                return u;
+        for (UserAccount user : users) {
+            // Null-safe comparison avoids an exception if stored or searched usernames are null.
+            if (Objects.equals(user.getUsername(), username)) {
+                return user;
             }
         }
         return null;
@@ -75,19 +80,20 @@ public class UserManager {
     }
 
     public static class UserAccount {
-        private String username;
-        private String role;
-
-        private String userID;
-        private double balance;
+        // Account identity and profile values were mutable despite having no update operations.
+        private final String username;
+        private final String role;
+        private final String userId;
+        private final double balance;
         private String tier;
-        private Integer accessLevel;
-        private String email;
+        private final Integer accessLevel;
+        private final String email;
 
-        public UserAccount(String username, String role, String userID, double balance, Integer accessLevel, String email) {
+        public UserAccount(String username, String role, String userId, double balance,
+                           Integer accessLevel, String email) {
             this.username = username;
             this.role = role;
-            this.userID = userID;
+            this.userId = userId;
             this.balance = balance;
             this.accessLevel = accessLevel;
             this.email = email;
@@ -95,7 +101,7 @@ public class UserManager {
 
         public String getUsername() { return username; }
         public String getRole() { return role; }
-        public String getUserID() { return userID; }
+        public String getUserId() { return userId; }
         public double getBalance() { return balance; }
         public String getTier() { return tier; }
         public void setTier(String tier) { this.tier = tier; }
@@ -103,11 +109,21 @@ public class UserManager {
         public String getEmail() { return email; }
 
         @Override
-        public boolean equals(Object o) {
-            if (this == o) return true;
-            if (!(o instanceof UserAccount)) return false;
-            UserAccount that = (UserAccount) o;
-            return userID.equals(that.userID);
+        public boolean equals(Object object) {
+            if (this == object) {
+                return true;
+            }
+            if (!(object instanceof UserAccount)) {
+                return false;
+            }
+            UserAccount other = (UserAccount) object;
+            return Objects.equals(userId, other.userId);
+        }
+
+        // equals was overridden without hashCode, breaking hash-based collections.
+        @Override
+        public int hashCode() {
+            return Objects.hash(userId);
         }
     }
 }
