@@ -119,17 +119,19 @@ public class UserManager {
     public static class UserAccount {
         private final String username;
         private final String role;
-        private final String userID;
+        // Problem: name "userID" had consecutive capital letters, violating camelCase.
+        // Renamed to userId.
+        private final String userId;
         private final double balance;
         private String tier;
         private final Integer accessLevel;
         private final String email;
 
-        public UserAccount(String username, String role, String userID,
+        public UserAccount(String username, String role, String userId,
                 double balance, Integer accessLevel, String email) {
             this.username = username;
             this.role = role;
-            this.userID = userID;
+            this.userId = userId;
             this.balance = balance;
             this.accessLevel = accessLevel;
             this.email = email;
@@ -143,8 +145,10 @@ public class UserManager {
             return role;
         }
 
-        public String getUserID() {
-            return userID;
+        // Problem: method name "getUserID" had consecutive capital letters, violating
+        // camelCase. Renamed to getUserId.
+        public String getUserId() {
+            return userId;
         }
 
         public double getBalance() {
@@ -169,12 +173,14 @@ public class UserManager {
 
         @Override
         public boolean equals(Object o) {
-            if (this == o)
+            if (this == o) {
                 return true;
-            if (!(o instanceof UserAccount))
+            }
+            if (!(o instanceof UserAccount)) {
                 return false;
+            }
             UserAccount that = (UserAccount) o;
-            return userID.equals(that.userID);
+            return userId.equals(that.userId);
         }
 
         // Problem: equals() was overridden without hashCode(), breaking the
@@ -182,7 +188,7 @@ public class UserManager {
         // (breaks HashMap/HashSet behavior). Added hashCode() based on the same field.
         @Override
         public int hashCode() {
-            return Objects.hash(userID);
+            return Objects.hash(userId);
         }
     }
 }
