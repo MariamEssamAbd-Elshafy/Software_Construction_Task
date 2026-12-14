@@ -15,12 +15,10 @@ public class UserManager {
 
     private static final String STUDENT_ID = "812086788";
 
-    // Problem: constant was named "max_login_attempts" (Checkstyle ConstantName warning).
-    // Fix: constants use UPPER_SNAKE_CASE.
+    // Problem: constant named "max_login_attempts" instead of UPPER_SNAKE_CASE
     private static final int MAX_LOGIN_ATTEMPTS = 3;
 
-    // Problem: magic numbers (5000, 1000, 500) were written directly inside the logic.
-    // Fix: moved them into named constants so their meaning is clear and they change in one place.
+    // Problem: magic numbers (5000, 1000, 500) and strings hard-coded inside the logic
     private static final BigDecimal GOLD_BALANCE_THRESHOLD = new BigDecimal("5000");
     private static final BigDecimal SILVER_BALANCE_THRESHOLD = new BigDecimal("1000");
     private static final int HIGH_ACCESS_LEVEL = 500;
@@ -28,8 +26,7 @@ public class UserManager {
     private static final String GOLD_TIER = "GOLD";
     private static final String SILVER_TIER = "SILVER";
 
-    // Problem: field was named "User_List" (Checkstyle MemberName warning) and was not final.
-    // Fix: renamed to camelCase "userList" and made it final since the reference never changes.
+    // Problem: field named "User_List" instead of camelCase, and not final
     private final List<UserAccount> userList = new ArrayList<>();
 
     /**
@@ -53,61 +50,46 @@ public class UserManager {
      * @param account    the account to process
      * @param configPath path of the config file that holds the log count
      */
-    // Problem: method was named "process_UserData" and parameter "config_Path" (Checkstyle
-    // MethodName / ParameterName warnings).
-    // Fix: renamed to camelCase "processUserData" and "configPath".
+    // Problem: method "process_UserData" and parameter "config_Path" not in camelCase
     public void processUserData(UserAccount account, String configPath) {
-        // Problem: a null account would crash later with a NullPointerException.
-        // Fix: fail fast with a clear message.
+        // Problem: null account was not checked and would cause NullPointerException
         Objects.requireNonNull(account, "account must not be null");
 
-        // Problem: unused local variable "Temp_Var" (dead code + Checkstyle LocalVariableName warning).
-        // Fix: removed it.
+        // Problem: unused variable "Temp_Var" (dead code, bad name) was removed
 
-        // Problem: if/else without braces is error-prone (Checkstyle NeedBraces warning).
-        // Fix: added braces to every branch.
-        // Problem: balance was a double; floating point is inexact for money (e.g. 0.1 + 0.2).
-        // Fix: balance is now a BigDecimal and compared with compareTo().
+        // Problem: if/else without braces, and double used for money (inexact)
         if (account.getBalance().compareTo(GOLD_BALANCE_THRESHOLD) > 0) {
             account.setTier(GOLD_TIER);
         } else if (account.getBalance().compareTo(SILVER_BALANCE_THRESHOLD) > 0) {
             account.setTier(SILVER_TIER);
         }
 
-        // Problem: Strings were compared with "==", which compares references, not content.
-        // Fix: use equals(), called on the constant so a null role cannot throw a NullPointerException.
+        // Problem: Strings compared with == instead of equals()
         if (ADMIN_ROLE.equals(account.getRole())) {
             System.out.println("Admin logged in.");
         }
 
-        // Problem: accessLevel is an Integer, and "==" on Integer objects compares references.
-        // Values outside the Integer cache (-128..127) such as 500 are different objects,
-        // so the check was false even when the value was 500.
-        // Fix: compare by value with equals().
+        // Problem: Integer compared with ==, fails for values outside cache (-128..127) like 500
         if (Integer.valueOf(HIGH_ACCESS_LEVEL).equals(account.getAccessLevel())) {
             System.out.println("High level access granted.");
         }
 
-        // Problem: getEmail().contains(...) throws a NullPointerException when the email is null.
-        // Fix: check for null first.
+        // Problem: getEmail() not null-checked before calling contains()
         if (account.getEmail() != null && account.getEmail().contains("@")) {
             System.out.println("Valid email format.");
         }
 
-        // Problem: the BufferedReader was never closed (resource leak).
-        // Fix: try-with-resources closes it automatically.
+        // Problem: BufferedReader never closed (resource leak)
         try (BufferedReader reader = new BufferedReader(new FileReader(configPath))) {
             String line = reader.readLine();
-            // Problem: readLine() returns null for an empty file and parseInt(null) throws.
-            // Fix: check the line before parsing it.
+            // Problem: readLine() can return null and parseInt(null) throws
             if (line == null) {
                 System.out.println("Log file is empty.");
             } else {
                 int count = Integer.parseInt(line.trim());
                 System.out.println("Log count: " + count);
             }
-        // Problem: catching the generic Exception hides real bugs and the error details were lost.
-        // Fix: catch only the expected exceptions and print the reason.
+        // Problem: catching generic Exception hid errors and lost the error details
         } catch (IOException e) {
             System.out.println("Error reading log file: " + e.getMessage());
         } catch (NumberFormatException e) {
@@ -122,8 +104,7 @@ public class UserManager {
      *
      * @return a read-only view of the users
      */
-    // Problem: the internal list was returned directly, so callers could modify it from outside.
-    // Fix: return an unmodifiable view.
+    // Problem: internal mutable list was returned directly
     public List<UserAccount> getUsers() {
         return Collections.unmodifiableList(userList);
     }
@@ -134,8 +115,7 @@ public class UserManager {
      * @param username the username to search for
      * @return the user if found, otherwise an empty Optional
      */
-    // Problem: returning null forces every caller to remember a null check (NullPointerException risk).
-    // Fix: return Optional<UserAccount>.
+    // Problem: returned null when user not found (NullPointerException risk)
     public Optional<UserAccount> findUser(String username) {
         for (UserAccount user : userList) {
             if (user.getUsername().equals(username)) {
@@ -159,8 +139,7 @@ public class UserManager {
      *
      * @return the maximum login attempts
      */
-    // Problem: MAX_LOGIN_ATTEMPTS was declared but never used (dead code).
-    // Fix: exposed it through a getter so it is part of the class API.
+    // Problem: MAX_LOGIN_ATTEMPTS was declared but never used
     public int getMaxLoginAttempts() {
         return MAX_LOGIN_ATTEMPTS;
     }
@@ -169,13 +148,10 @@ public class UserManager {
      * A single user account.
      */
     public static class UserAccount {
-        // Problem: fields that never change were not final.
-        // Fix: made them final (only tier changes after construction).
+        // Problem: fields that never change were not final
         private final String username;
         private final String role;
-        // Problem: "userID" breaks camelCase with two capital letters in a row
-        // (Checkstyle AbbreviationAsWordInName warning).
-        // Fix: renamed to "userId".
+        // Problem: field "userID" not in camelCase (abbreviation in capitals)
         private final String userId;
         private final BigDecimal balance;
         private String tier;
@@ -194,8 +170,7 @@ public class UserManager {
          */
         public UserAccount(String username, String role, String userId, BigDecimal balance,
                            Integer accessLevel, String email) {
-            // Problem: userId is used in equals() and hashCode(), so a null id would crash them.
-            // Fix: reject a null id in the constructor.
+            // Problem: null userId would crash equals() and hashCode()
             this.userId = Objects.requireNonNull(userId, "userId must not be null");
             this.username = username;
             this.role = role;
@@ -204,8 +179,7 @@ public class UserManager {
             this.email = email;
         }
 
-        // Problem: several statements on one line (Checkstyle OneStatementPerLine / LeftCurly warnings).
-        // Fix: each getter now has its own normally formatted body.
+        // Problem: getters were written as multiple statements on one line
         public String getUsername() {
             return username;
         }
@@ -250,9 +224,7 @@ public class UserManager {
             return userId.equals(that.userId);
         }
 
-        // Problem: equals() was overridden without hashCode(), which breaks the equals/hashCode
-        // contract, so HashMap and HashSet would treat equal accounts as different.
-        // Fix: added hashCode() based on the same field used in equals().
+        // Problem: equals() was overridden without hashCode()
         @Override
         public int hashCode() {
             return userId.hashCode();
