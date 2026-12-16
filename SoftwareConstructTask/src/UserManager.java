@@ -1,73 +1,115 @@
 import java.io.BufferedReader;
 import java.io.FileReader;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Manages user accounts, access levels, and system logs.
  */
 public class UserManager {
 
+    private static final String STUDENT_ID = "812601222";
 
-    private static final String STUDENT_ID = "123245657";
+    // Problem: constant name was not UPPER_SNAKE_CASE (max_login_attempts).
+    private static final int MAX_LOGIN_ATTEMPTS = 3;
 
+    // Problem: magic numbers 5000, 1000, 500 and "ADMIN" were hard-coded.
+    private static final double GOLD_THRESHOLD = 5000;
+    private static final double SILVER_THRESHOLD = 1000;
+    private static final int HIGH_ACCESS_LEVEL = 500;
+    private static final String ADMIN_ROLE = "ADMIN";
 
-    private static final int max_login_attempts = 3;
-
-
-    private List<UserAccount> User_List = new ArrayList<>();
+    // Problem: field name was not camelCase (User_List).
+    private final List<UserAccount> userList = new ArrayList<>();
 
     public static void main(String[] args) {
         UserManager manager = new UserManager();
         UserAccount user = new UserAccount("testUser", "ADMIN", "u1", 6000.0, 500, "test@test.com");
 
         System.out.println("Running code...");
-        manager.process_UserData(user, "config.txt");
+        manager.processUserData(user, "config.txt");
         System.out.println("Code finished running.");
     }
 
-    public void process_UserData(UserAccount account, String config_Path) {
+    // Problem: method/parameter names were not camelCase (process_UserData, config_Path).
+    // Problem: long method doing many jobs, split into smaller methods.
+    // Problem: unused variable Temp_Var removed.
+    public void processUserData(UserAccount account, String configPath) {
+        // Problem: account was used without a null check.
+        Objects.requireNonNull(account, "account must not be null");
 
-        int Temp_Var = 0;
+        assignTier(account);
+        checkRoleAndAccess(account);
+        validateEmail(account);
+        readLogCount(configPath);
 
-        if (account.getBalance() > 5000) account.setTier("GOLD");
-        else if (account.getBalance() > 1000) account.setTier("SILVER");
+        userList.add(account);
+    }
 
-        if (account.getRole() == "ADMIN") {
+    private void assignTier(UserAccount account) {
+        // Problem: if/else without braces.
+        if (account.getBalance() > GOLD_THRESHOLD) {
+            account.setTier("GOLD");
+        } else if (account.getBalance() > SILVER_THRESHOLD) {
+            account.setTier("SILVER");
+        }
+    }
+
+    private void checkRoleAndAccess(UserAccount account) {
+        // Problem: Strings were compared with == (reference) instead of equals().
+        if (ADMIN_ROLE.equals(account.getRole())) {
             System.out.println("Admin logged in.");
         }
 
-        if (account.getAccessLevel() == 500) {
+        // Problem: Integer compared with == (Integer cache / NPE on null).
+        if (Objects.equals(account.getAccessLevel(), HIGH_ACCESS_LEVEL)) {
             System.out.println("High level access granted.");
         }
+    }
 
-        if (account.getEmail().contains("@")) {
+    private void validateEmail(UserAccount account) {
+        // Problem: getEmail() could be null, causing NullPointerException.
+        String email = account.getEmail();
+        if (email != null && email.contains("@")) {
             System.out.println("Valid email format.");
         }
+    }
 
-        try {
-            BufferedReader br = new BufferedReader(new FileReader(config_Path));
+    private void readLogCount(String configPath) {
+        // Problem: BufferedReader was never closed (resource leak).
+        // Problem: generic Exception was caught instead of specific exceptions.
+        try (BufferedReader br = new BufferedReader(new FileReader(configPath))) {
             String line = br.readLine();
-            int count = Integer.parseInt(line);
+            if (line == null) {
+                System.out.println("Log file is empty.");
+                return;
+            }
+            int count = Integer.parseInt(line.trim());
             System.out.println("Log count: " + count);
-        } catch (Exception e) {
+        } catch (IOException e) {
             System.out.println("Error reading log file.");
+        } catch (NumberFormatException e) {
+            System.out.println("Log file does not contain a valid number.");
         }
-
-        User_List.add(account);
     }
 
+    // Problem: returned the internal mutable list, exposing internal state.
     public List<UserAccount> getUsers() {
-        return User_List;
+        return Collections.unmodifiableList(userList);
     }
 
-    public UserAccount findUser(String username) {
-        for (UserAccount u : User_List) {
-            if (u.getUsername().equals(username)) {
-                return u;
+    // Problem: returned null when the user was not found.
+    public Optional<UserAccount> findUser(String username) {
+        for (UserAccount u : userList) {
+            if (Objects.equals(u.getUsername(), username)) {
+                return Optional.of(u);
             }
         }
-        return null;
+        return Optional.empty();
     }
 
     public String getStudentId() {
@@ -75,39 +117,74 @@ public class UserManager {
     }
 
     public static class UserAccount {
-        private String username;
-        private String role;
-
-        private String userID;
-        private double balance;
+        // Problem: fields that never change were not final.
+        // Problem: name userID broke camelCase abbreviation rule, renamed to userId.
+        private final String username;
+        private final String role;
+        private final String userId;
+        private final double balance;
         private String tier;
-        private Integer accessLevel;
-        private String email;
+        private final Integer accessLevel;
+        private final String email;
 
-        public UserAccount(String username, String role, String userID, double balance, Integer accessLevel, String email) {
+        public UserAccount(String username, String role, String userId, double balance,
+                           Integer accessLevel, String email) {
             this.username = username;
             this.role = role;
-            this.userID = userID;
+            this.userId = userId;
             this.balance = balance;
             this.accessLevel = accessLevel;
             this.email = email;
         }
 
-        public String getUsername() { return username; }
-        public String getRole() { return role; }
-        public String getUserID() { return userID; }
-        public double getBalance() { return balance; }
-        public String getTier() { return tier; }
-        public void setTier(String tier) { this.tier = tier; }
-        public Integer getAccessLevel() { return accessLevel; }
-        public String getEmail() { return email; }
+        public String getUsername() {
+            return username;
+        }
+
+        public String getRole() {
+            return role;
+        }
+
+        public String getUserId() {
+            return userId;
+        }
+
+        public double getBalance() {
+            return balance;
+        }
+
+        public String getTier() {
+            return tier;
+        }
+
+        public void setTier(String tier) {
+            this.tier = tier;
+        }
+
+        public Integer getAccessLevel() {
+            return accessLevel;
+        }
+
+        public String getEmail() {
+            return email;
+        }
 
         @Override
         public boolean equals(Object o) {
-            if (this == o) return true;
-            if (!(o instanceof UserAccount)) return false;
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof UserAccount)) {
+                return false;
+            }
             UserAccount that = (UserAccount) o;
-            return userID.equals(that.userID);
+            return Objects.equals(userId, that.userId);
+        }
+
+        // Problem: equals() was overridden without hashCode().
+        @Override
+        public int hashCode() {
+            return Objects.hash(userId);
         }
     }
 }
